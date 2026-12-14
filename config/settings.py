@@ -129,5 +129,5 @@ MAILERS = {
 }
 
 
-CELERY_BROKER_URL = "amqp://guest:guest@localhost:5672//"
+CELERY_BROKER_URL = "amqp://guest:guest@localhost:5673//"
 CELERY_RESULT_BACKEND = None
