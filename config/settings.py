@@ -128,6 +128,12 @@ MAILERS = {
     },
 }
 
-
+#the broker address for celery worker to connect to the rabbitmq server
 CELERY_BROKER_URL = "amqp://guest:guest@localhost:5673//"
 CELERY_RESULT_BACKEND = None
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+}

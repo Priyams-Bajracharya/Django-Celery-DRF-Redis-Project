@@ -7,20 +7,24 @@ import uuid
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-
+from rest_framework.permissions import IsAuthenticated
 
 from django.http import StreamingHttpResponse
 
 from .serializers import QuestionSerializer
 from .tasks import process_question,r
 
+from .models import Question
+
 
 class QuestionCreateView(APIView):
+  permission_classes = [IsAuthenticated]
   def post(self,request):
     serializer = QuestionSerializer(data =request.data)
     serializer.is_valid(raise_exception=True)
 
-    job_id = uuid.uuid4().hex
+    q=Question.objects.create(text=serializer.validated_data["text"])
+    job_id = q.id
     r.set(f"job:{job_id}:question",serializer.validated_data["text"])
     r.set(f"job:{job_id}:status","queued")
     process_question.delay(job_id)
@@ -29,6 +33,7 @@ class QuestionCreateView(APIView):
 
 class QuestionStatusView(APIView):
   def get(self, request, job_id):
+    permission_classes = [IsAuthenticated]
     status_value = r.get(f"job:{job_id}:status")
     if status_value is None:
       return Response({"detail":"Job not found"},status=404)
