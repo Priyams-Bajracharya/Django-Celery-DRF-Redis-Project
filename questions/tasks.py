@@ -1,7 +1,9 @@
 import time
+from questions.models import Question
 import redis
 from celery import shared_task
 import httpx
+
 
 
 #its like the pen pointing at the whiteboards door 
@@ -15,9 +17,13 @@ def process_question(job_id):
         time.sleep(1)
         r.set(f"job:{job_id}:progress", pct)
     r.set(f"job:{job_id}:status", "done")
+    q =Question.objects.get(id=job_id)
+    q.status = "done"
+    q.save()    
 
-@shared_task #register a celery task
-def ask_analyst(job_id):
+
+@shared_task(bind=True, max_retries=3) #register a celery task
+def ask_analyst(self, job_id):
     try:
         answer = "" 
         with httpx.stream(
@@ -36,6 +42,8 @@ def ask_analyst(job_id):
             r.set(f"job:{job_id}:answer", " ".join(words))
             r.set(f"job:{job_id}:status", "done")
     except Exception as e:
+        if self.request.retries < self.max_retries:
+            r.set(f"job:{job_id}:status", "retrying")
+            raise self.retry(exc=e, countdown=2 ** self.request.retries)
         r.set(f"job:{job_id}:status", "error")
         r.set(f"job:{job_id}:answer", str(e))
-        
