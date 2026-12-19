@@ -32,15 +32,16 @@ class QuestionCreateView(APIView):
     return Response({"job_id":job_id},status=status.HTTP_202_ACCEPTED)
 
 class QuestionStatusView(APIView):
+  permission_classes = [IsAuthenticated]
   def get(self, request, job_id):
-    permission_classes = [IsAuthenticated]
     status_value = r.get(f"job:{job_id}:status")
     if status_value is None:
-      return Response({"detail":"Job not found"},status=404)
-
-    progress = r.get(f"job:{job_id}:progress") or 0
-    return Response({"job_id":job_id,"status":status_value,"progress":int(progress)})
-
+      return Response({"detail": "job not found"}, status=status.HTTP_404_NOT_FOUND)
+    return Response({
+      "job_id": job_id,
+      "status": status_value,
+      "answer": r.get(f"job:{job_id}:answer"),
+    })
 
 def stream_demo(request):
   def pieces():
