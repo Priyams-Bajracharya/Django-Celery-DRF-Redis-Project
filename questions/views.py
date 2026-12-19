@@ -12,7 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 from django.http import StreamingHttpResponse
 
 from .serializers import QuestionSerializer
-from .tasks import process_question,r
+from .tasks import ask_analyst, r
 
 from .models import Question
 
@@ -27,7 +27,7 @@ class QuestionCreateView(APIView):
     job_id = q.id
     r.set(f"job:{job_id}:question",serializer.validated_data["text"])
     r.set(f"job:{job_id}:status","queued")
-    process_question.delay(job_id)
+    ask_analyst.delay(job_id)
 
     return Response({"job_id":job_id},status=status.HTTP_202_ACCEPTED)
 
