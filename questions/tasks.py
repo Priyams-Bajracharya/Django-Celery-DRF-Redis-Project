@@ -28,7 +28,8 @@ def ask_analyst(self, job_id):
         answer = "" 
         with httpx.stream(
             "POST",
-            "http://127.0.0.1:8002/ask"
+            "http://127.0.0.1:8002/ask",
+            timeout=30.0
         ) as reply: 
         #celery worker makes a post req to fast api 
             reply.raise_for_status()
